@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MoneyGuard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+        }
+        .loader.active {
+            display: block;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tab-btn.active {
+            border-b-4 solid #3b82f6;
+            color: #3b82f6;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Loader -->
+    <div id="loader" class="loader">
+        <div class="bg-white p-8 rounded-lg shadow-lg text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 font-semibold" id="loaderText">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold text-red-600">🔐 MoneyGuard Admin</h1>
+                </div>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Admin Header -->
+        <div class="bg-gradient-to-r from-red-500 to-orange-600 rounded-lg shadow-lg p-6 text-white mb-8">
+            <h2 class="text-3xl font-bold">Admin Control Panel</h2>
+            <p class="text-red-100 mt-2">Monitor transactions, fraud activity, and manage users</p>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="flex gap-4 mb-8 border-b border-gray-300 bg-white rounded-t-lg px-6 pt-4">
+            <button onclick="switchTab('dashboard')" class="tab-btn active pb-4 text-lg font-semibold text-gray-700 transition hover:text-red-600">
+                📊 Dashboard
+            </button>
+            <button onclick="switchTab('transactions')" class="tab-btn pb-4 text-lg font-semibold text-gray-700 transition hover:text-red-600">
+                📝 All Transactions
+            </button>
+            <button onclick="switchTab('fraud')" class="tab-btn pb-4 text-lg font-semibold text-gray-700 transition hover:text-red-600">
+                🚨 Fraud Alerts
+            </button>
+            <button onclick="switchTab('refunds')" class="tab-btn pb-4 text-lg font-semibold text-gray-700 transition hover:text-red-600">
+                🔄 Refund Requests
+            </button>
+            <button onclick="switchTab('users')" class="tab-btn pb-4 text-lg font-semibold text-gray-700 transition hover:text-red-600">
+                👥 Manage Users
+            </button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <p class="text-gray-600 font-medium mb-2">Total Users</p>
+                    <p class="text-4xl font-bold text-blue-600" id="totalUsers">0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <p class="text-gray-600 font-medium mb-2">Total Transactions</p>
+                    <p class="text-4xl font-bold text-green-600" id="totalTransactions">0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <p class="text-gray-600 font-medium mb-2">Successful Transfers</p>
+                    <p class="text-4xl font-bold text-emerald-600">₹<span id="totalVolume">0</span></p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <p class="text-gray-600 font-medium mb-2">Blocked Transactions</p>
+                    <p class="text-4xl font-bold text-red-600" id="blockedTransactions">0</p>
+                </div>
+            </div>
+
+            <!-- Risk Analysis -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Risk Distribution</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">Low Risk</span>
+                                <span class="font-semibold text-green-600" id="lowRiskCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" id="lowRiskBar"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">Medium Risk</span>
+                                <span class="font-semibold text-yellow-600" id="mediumRiskCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-yellow-500 h-2 rounded-full" id="mediumRiskBar"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">High Risk</span>
+                                <span class="font-semibold text-red-600" id="highRiskCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-red-500 h-2 rounded-full" id="highRiskBar"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Top Fraud Reasons</h3>
+                    <ul id="topFraudReasons" class="space-y-2 text-sm">
+                        <li class="text-gray-500">No fraud data</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">System Health</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Database</span>
+                            <span class="px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800">✓ Healthy</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Fraud Engine</span>
+                            <span class="px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800">✓ Active</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Notifications</span>
+                            <span class="px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800">✓ Enabled</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Transactions Tab -->
+        <div id="transactions" class="tab-content bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">All System Transactions</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">ID</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">From</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">To</th>
+                            <th class="px-6 py-3 text-right font-semibold text-gray-700">Amount</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Status</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Risk</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allTransactionsTable" class="divide-y">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center text-gray-500">No transactions</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Fraud Alerts Tab -->
+        <div id="fraud" class="tab-content bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Fraud Alert Logs</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-red-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">Transaction ID</th>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">From</th>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">Amount</th>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">Risk Level</th>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">Fraud Reason</th>
+                            <th class="px-6 py-3 text-left font-semibold text-red-700">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fraudAlertsTable" class="divide-y">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-500">No fraud alerts</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Refund Requests Tab -->
+        <div id="refunds" class="tab-content bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">🔄 Refund Management</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-6 border-l-4 border-blue-500">
+                    <p class="text-gray-700 font-semibold mb-2">Pending Refunds</p>
+                    <p class="text-3xl font-bold text-blue-600" id="pendingRefundCount">0</p>
+                </div>
+                <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-6 border-l-4 border-green-500">
+                    <p class="text-gray-700 font-semibold mb-2">Approved</p>
+                    <p class="text-3xl font-bold text-green-600" id="approvedRefundCount">0</p>
+                </div>
+                <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-lg p-6 border-l-4 border-red-500">
+                    <p class="text-gray-700 font-semibold mb-2">Rejected</p>
+                    <p class="text-3xl font-bold text-red-600" id="rejectedRefundCount">0</p>
+                </div>
+                <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 border-l-4 border-gray-500">
+                    <p class="text-gray-700 font-semibold mb-2">Expired</p>
+                    <p class="text-3xl font-bold text-gray-600" id="expiredRefundCount">0</p>
+                </div>
+            </div>
+
+            <h4 class="text-xl font-bold text-gray-900 mb-4">All Refund Requests</h4>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-purple-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">Refund ID</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">From (Sender)</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">To (Receiver)</th>
+                            <th class="px-6 py-3 text-right font-semibold text-purple-700">Amount</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">Status</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">Requested At</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">Reason</th>
+                            <th class="px-6 py-3 text-left font-semibold text-purple-700">Admin Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="refundsTable" class="divide-y">
+                        <tr>
+                            <td colspan="8" class="px-6 py-8 text-center text-gray-500">No refund requests</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h4 class="text-xl font-bold text-gray-900 mb-4 mt-8">Refund Audit Log</h4>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Log ID</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Action</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">User Email</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Description</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="refundLogsTable" class="divide-y">
+                        <tr>
+                            <td colspan="5" class="px-6 py-8 text-center text-gray-500">No audit logs</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Manage Users Tab -->
+        <div id="users" class="tab-content bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">User Management</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Name</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Email</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Mobile</th>
+                            <th class="px-6 py-3 text-right font-semibold text-gray-700">Balance</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Account ID</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Status</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTable" class="divide-y">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center text-gray-500">Loading users...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fraud Details Modal -->
+    <div id="fraudDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="bg-gradient-to-r from-red-500 to-orange-600 text-white p-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">🚨 Fraud Alert Details</h2>
+                    <button onclick="closeFraudModal()" class="text-2xl hover:text-red-200">&times;</button>
+                </div>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">TRANSACTION ID</p>
+                        <p id="fraudModalTxnId" class="text-lg font-mono text-gray-900">-</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">RISK LEVEL</p>
+                        <p id="fraudModalRisk" class="text-lg font-bold">-</p>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p class="text-gray-600 text-sm font-semibold mb-2">SENDER</p>
+                    <p id="fraudModalSender" class="text-gray-900 font-medium">-</p>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p class="text-gray-600 text-sm font-semibold mb-2">RECEIVER</p>
+                    <p id="fraudModalReceiver" class="text-gray-900 font-medium">-</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 border-t pt-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">AMOUNT</p>
+                        <p id="fraudModalAmount" class="text-xl font-bold text-red-600">-</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">DATE & TIME</p>
+                        <p id="fraudModalTimestamp" class="text-gray-900 font-mono text-sm">-</p>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p class="text-gray-600 text-sm font-semibold mb-3">FRAUD REASONS</p>
+                    <div id="fraudModalReasons" class="space-y-2">
+                        <div class="text-gray-500 italic">No reasons recorded</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 border-t flex justify-end gap-3">
+                <button onclick="closeFraudModal()" class="px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-900 rounded-lg font-semibold transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Refund Action Modal -->
+    <div id="adminRefundActionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md">
+            <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">🔧 Admin Refund Action</h2>
+                    <button onclick="closeAdminRefundModal()" class="text-2xl hover:text-purple-200">&times;</button>
+                </div>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div class="bg-purple-50 border-l-4 border-purple-500 p-4 rounded">
+                    <p class="text-purple-900"><strong>From:</strong> <span id="adminRefundSender"></span></p>
+                    <p class="text-purple-900"><strong>To:</strong> <span id="adminRefundReceiver"></span></p>
+                </div>
+
+                <div>
+                    <p class="text-gray-700 font-semibold mb-2">Amount</p>
+                    <p id="adminRefundAmount" class="text-2xl font-bold text-blue-600">-</p>
+                </div>
+
+                <div>
+                    <p class="text-gray-700 font-semibold mb-2">Reason for Refund</p>
+                    <p id="adminRefundReason" class="text-gray-600 italic text-sm">-</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Admin Notes (Optional)</label>
+                    <textarea id="adminRefundNotes" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Add notes for audit trail" rows="3"></textarea>
+                </div>
+
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded">
+                    <p class="text-sm text-yellow-800"><strong>⚠️ Admin Action:</strong> This will be logged for audit purposes</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 border-t flex gap-3">
+                <button onclick="adminRejectRefund()" class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition">
+                    ❌ Reject
+                </button>
+                <button onclick="adminApproveRefund()" class="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-semibold transition">
+                    ✅ Approve
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

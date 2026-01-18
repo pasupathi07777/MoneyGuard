@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer Money - MoneyGuard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.5);
+            width: 100%;
+            height: 100%;
+        }
+        .loader.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .input-error {
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Loader -->
+    <div id="loader" class="loader">
+        <div class="bg-white p-8 rounded-lg shadow-lg text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 font-semibold" id="loaderText">Processing...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold text-blue-600">💳 MoneyGuard</h1>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="dashboard.html" class="text-gray-600 hover:text-blue-600 py-2">Dashboard</a>
+                        <a href="transfer.html" class="text-blue-600 font-semibold border-b-2 border-blue-600 py-2">Transfer Money</a>
+                        <a href="history.html" class="text-gray-600 hover:text-blue-600 py-2">History</a>
+                    </div>
+                </div>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Send Money</h2>
+            <p class="text-gray-600">Transfer money securely with fraud protection</p>
+        </div>
+
+        <!-- Balance Card -->
+        <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg shadow-lg p-6 text-white mb-8">
+            <p class="text-blue-100 mb-2">Available Balance</p>
+            <p class="text-4xl font-bold">₹<span id="senderBalance">0</span></p>
+        </div>
+
+        <!-- Transfer Form -->
+        <form id="transferForm" onsubmit="handleTransfer(event)" class="bg-white rounded-lg shadow-lg p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Transfer Details</h3>
+
+            <!-- Receiver Email -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    Receiver Email <span class="text-red-500">*</span>
+                </label>
+                <input 
+                    type="email" 
+                    id="receiverEmail" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                    placeholder="Enter receiver's email"
+                >
+                <div class="error-message" id="receiverEmailError"></div>
+                <div id="receiverInfo" class="mt-2 p-3 bg-green-50 rounded hidden">
+                    <p class="text-sm text-green-700"><strong>✓ Found:</strong> <span id="receiverName"></span></p>
+                </div>
+            </div>
+
+            <!-- Amount -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    Amount (₹) <span class="text-red-500">*</span>
+                </label>
+                <input 
+                    type="number" 
+                    id="transferAmount" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                    placeholder="Enter amount"
+                    min="1"
+                    step="0.01"
+                >
+                <div class="error-message" id="transferAmountError"></div>
+            </div>
+
+            <!-- Purpose -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    Purpose <span class="text-red-500">*</span>
+                </label>
+                <select id="transferPurpose" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                    <option value="">Select purpose</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Business">Business</option>
+                    <option value="Refund">Refund</option>
+                    <option value="Gift">Gift</option>
+                    <option value="Loan">Loan</option>
+                </select>
+                <div class="error-message" id="transferPurposeError"></div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    Description (Optional)
+                </label>
+                <textarea 
+                    id="transferDescription" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                    placeholder="Add a note"
+                    rows="3"
+                ></textarea>
+            </div>
+
+            <!-- Security Info -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                <p class="text-sm text-gray-700">
+                    <strong>🔒 Security:</strong> This transaction will be scanned for fraud before completion. Your money is protected.
+                </p>
+            </div>
+
+            <!-- Submit Button -->
+            <button 
+                type="submit" 
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition"
+            >
+                Review & Send
+            </button>
+        </form>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Confirm Transfer</h3>
+            
+            <div class="space-y-4 mb-6">
+                <div class="border-b pb-3">
+                    <p class="text-sm text-gray-600">Receiver</p>
+                    <p class="text-lg font-semibold text-gray-900" id="confirmReceiverEmail"></p>
+                </div>
+                <div class="border-b pb-3">
+                    <p class="text-sm text-gray-600">Amount</p>
+                    <p class="text-2xl font-bold text-blue-600">₹<span id="confirmAmount"></span></p>
+                </div>
+                <div class="border-b pb-3">
+                    <p class="text-sm text-gray-600">Purpose</p>
+                    <p class="text-lg font-semibold text-gray-900" id="confirmPurpose"></p>
+                </div>
+            </div>
+
+            <!-- Fraud Status -->
+            <div id="fraudAlert" class="hidden mb-6 p-4 rounded-lg">
+                <p class="text-sm font-semibold mb-2" id="fraudAlertText"></p>
+                <ul id="fraudReasonsList" class="text-xs space-y-1"></ul>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-900 font-semibold py-2 rounded-lg transition">
+                    Cancel
+                </button>
+                <button onclick="confirmTransfer()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Verification Modal -->
+    <div id="passwordModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">Verify Password</h3>
+            
+            <p class="text-gray-600 mb-6">Enter your password to complete the transfer</p>
+
+            <!-- Password Input -->
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Password</label>
+                <input 
+                    type="password" 
+                    id="passwordInput" 
+                    class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                    placeholder="Enter your password"
+                >
+                <p class="text-sm text-gray-500 mt-2">Attempts remaining: <span id="passwordAttempts">3</span>/3</p>
+                <div class="error-message" id="passwordError"></div>
+            </div>
+
+            <!-- Fraud Warning -->
+            <div id="passwordFraudWarning" class="hidden mb-4 p-4 bg-red-50 border border-red-300 rounded-lg">
+                <p class="text-sm text-red-700 font-semibold">⚠️ Multiple wrong attempts detected!</p>
+                <p class="text-xs text-red-600 mt-1">Suspicious activity may result in account block</p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closePasswordModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-900 font-semibold py-2 rounded-lg transition">
+                    Cancel
+                </button>
+                <button onclick="verifyPassword()" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 rounded-lg transition">
+                    Verify & Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="transfer.js"></script>
+</body>
+</html>
+

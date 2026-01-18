@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction History - MoneyGuard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+        }
+        .loader.active {
+            display: block;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Loader -->
+    <div id="loader" class="loader">
+        <div class="bg-white p-8 rounded-lg shadow-lg text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 font-semibold" id="loaderText">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold text-blue-600">💳 MoneyGuard</h1>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="dashboard.html" class="text-gray-600 hover:text-blue-600 py-2">Dashboard</a>
+                        <a href="transfer.html" class="text-gray-600 hover:text-blue-600 py-2">Transfer Money</a>
+                        <a href="history.html" class="text-blue-600 font-semibold border-b-2 border-blue-600 py-2">History</a>
+                    </div>
+                </div>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Transaction History</h2>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">Filter by Type</label>
+                    <select id="filterType" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        <option value="">All Transactions</option>
+                        <option value="sent">Sent Only</option>
+                        <option value="received">Received Only</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">Filter by Status</label>
+                    <select id="filterStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        <option value="">All Status</option>
+                        <option value="Success">Success</option>
+                        <option value="Blocked">Blocked</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="applyFilter()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition">
+                        Apply Filter
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <p class="text-gray-600 font-medium mb-2">Total Sent</p>
+                <p class="text-3xl font-bold text-red-600">₹<span id="totalSent">0</span></p>
+                <p class="text-sm text-gray-500 mt-2"><span id="countSent">0</span> transactions</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <p class="text-gray-600 font-medium mb-2">Total Received</p>
+                <p class="text-3xl font-bold text-green-600">₹<span id="totalReceived">0</span></p>
+                <p class="text-sm text-gray-500 mt-2"><span id="countReceived">0</span> transactions</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <p class="text-gray-600 font-medium mb-2">Blocked Transactions</p>
+                <p class="text-3xl font-bold text-orange-600"><span id="blockedCount">0</span></p>
+                <p class="text-sm text-gray-500 mt-2">Fraud prevented</p>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100 border-b-2 border-gray-300">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Transaction ID</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Type</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Other Party</th>
+                            <th class="px-6 py-4 text-right text-gray-700 font-semibold">Amount</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Status</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Risk</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Date & Time</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Purpose</th>
+                            <th class="px-6 py-4 text-left text-gray-700 font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTable" class="divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="9" class="px-6 py-8 text-center text-gray-500">
+                                Loading transactions...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Fraud Alerts Section -->
+        <div class="mt-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Fraud Alerts Log</h3>
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-red-50 border-b-2 border-red-300">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-red-700 font-semibold">Transaction ID</th>
+                                <th class="px-6 py-4 text-left text-red-700 font-semibold">Amount</th>
+                                <th class="px-6 py-4 text-left text-red-700 font-semibold">Risk Level</th>
+                                <th class="px-6 py-4 text-left text-red-700 font-semibold">Fraud Reasons</th>
+                                <th class="px-6 py-4 text-left text-red-700 font-semibold">Date & Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fraudTable" class="divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                                    No fraud alerts
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refund Request Modal -->
+    <div id="refundRequestModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md">
+            <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">💰 Claim Refund</h2>
+                    <button onclick="closeRefundModal()" class="text-2xl hover:text-blue-200">&times;</button>
+                </div>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div>
+                    <p class="text-gray-700 font-semibold mb-2">Transaction ID</p>
+                    <p id="refundTxnId" class="text-gray-600 font-mono">-</p>
+                </div>
+
+                <div>
+                    <p class="text-gray-700 font-semibold mb-2">Amount</p>
+                    <p id="refundAmount" class="text-2xl font-bold text-blue-600">-</p>
+                </div>
+
+                <div>
+                    <p class="text-gray-700 font-semibold mb-2">Refund Time Limit</p>
+                    <p id="refundTimeLimit" class="text-sm text-red-600 font-semibold">⏰ <span id="timeRemaining">10:00</span> remaining</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Reason for Refund</label>
+                    <textarea id="refundReason" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400" placeholder="e.g., I mistakenly sent this amount to you" maxlength="200" rows="4"></textarea>
+                    <p class="text-xs text-gray-500 mt-1"><span id="charCount">0</span>/200 characters</p>
+                </div>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-3 rounded">
+                    <p class="text-sm text-blue-800"><strong>ℹ️ Note:</strong> Refund request will expire in 10 minutes. The receiver has this time to approve or reject your request.</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 border-t flex gap-3 justify-end">
+                <button onclick="closeRefundModal()" class="px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-900 rounded-lg font-semibold transition">
+                    Cancel
+                </button>
+                <button onclick="submitRefundRequest()" class="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition">
+                    Submit Request
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refund Details Modal -->
+    <div id="refundDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md">
+            <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">📋 Refund Details</h2>
+                    <button onclick="closeRefundDetailsModal()" class="text-2xl hover:text-purple-200">&times;</button>
+                </div>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">REFUND ID</p>
+                        <p id="refundDetailsId" class="text-gray-900 font-mono">-</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">STATUS</p>
+                        <p id="refundDetailsStatus" class="text-lg font-bold">-</p>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p class="text-gray-700 font-semibold mb-2">Reason</p>
+                    <p id="refundDetailsReason" class="text-gray-600 italic">-</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 border-t pt-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">REQUESTED AT</p>
+                        <p id="refundDetailsRequestedAt" class="text-gray-900 text-sm">-</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm font-semibold">EXPIRES AT</p>
+                        <p id="refundDetailsExpiryTime" class="text-gray-900 text-sm">-</p>
+                    </div>
+                </div>
+
+                <div id="refundResponseDiv" class="border-t pt-4 hidden">
+                    <p class="text-gray-600 text-sm font-semibold">RESPONSE</p>
+                    <p id="refundDetailsResponse" class="text-gray-900 font-semibold">-</p>
+                    <p id="refundDetailsResponseTime" class="text-gray-600 text-sm">-</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 border-t flex justify-end">
+                <button onclick="closeRefundDetailsModal()" class="px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-900 rounded-lg font-semibold transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="history.js"></script>
+</body>
+</html>

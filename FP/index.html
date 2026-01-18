@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Transfer Fraud Detection System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+        }
+        .loader.active {
+            display: block;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tab-btn.active {
+            border-b-4 solid #3b82f6;
+            color: #3b82f6;
+        }
+        .form-container {
+            display: none;
+        }
+        .form-container.active {
+            display: block;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .input-error {
+            border-color: #ef4444 !important;
+        }
+        .success-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100">
+    <!-- Loader -->
+    <div id="loader" class="loader">
+        <div class="bg-white p-8 rounded-lg shadow-lg text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 font-semibold" id="loaderText">Loading...</p>
+        </div>
+    </div>
+
+    <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="w-full max-w-md">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="inline-block success-badge rounded-full p-3 mb-4">
+                    <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M8.5 11l-3.5-3.5a1 1 0 113.536 1.464l-4.243 4.243-1.414-1.414a1 1 0 11 1.415-1.415l2.121 2.121 3.536-3.536a1 1 0 01 1.415 1.415l-4.243 4.243z"/>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900">MoneyGuard</h1>
+                <p class="text-gray-600 mt-2">Secure Money Transfer & Fraud Detection</p>
+            </div>
+
+            <!-- Card -->
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <!-- Tab Navigation -->
+                <div class="flex gap-4 mb-8 border-b border-gray-200">
+                    <button 
+                        id="loginTab" 
+                        class="tab-btn active pb-4 text-lg font-semibold text-gray-700 transition hover:text-blue-500 focus:outline-none"
+                    >
+                        Login
+                    </button>
+                    <button 
+                        id="registerTab" 
+                        class="tab-btn pb-4 text-lg font-semibold text-gray-700 transition hover:text-blue-500 focus:outline-none"
+                    >
+                        Register
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" class="form-container active" onsubmit="handleLogin(event)">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Login to Your Account</h2>
+
+                    <!-- Email -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Email <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="email" 
+                            id="loginEmail" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter your email"
+                        >
+                        <div class="error-message" id="loginEmailError"></div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Password <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="password" 
+                            id="loginPassword" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter password"
+                        >
+                        <div class="error-message" id="loginPasswordError"></div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit" 
+                        class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition"
+                    >
+                        Login
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" class="form-container" onsubmit="handleRegister(event)">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Create Account</h2>
+
+                    <!-- Full Name -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Full Name <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="regName" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter your full name"
+                        >
+                        <div class="error-message" id="regNameError"></div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Email <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="email" 
+                            id="regEmail" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter your email"
+                        >
+                        <div class="error-message" id="regEmailError"></div>
+                    </div>
+
+                    <!-- Mobile -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Mobile Number <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="tel" 
+                            id="regMobile" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter 10 digit mobile"
+                        >
+                        <div class="error-message" id="regMobileError"></div>
+                    </div>
+
+                    <!-- Initial Balance -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Initial Account Balance <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="number" 
+                            id="regBalance" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Enter initial balance"
+                            min="0"
+                        >
+                        <div class="error-message" id="regBalanceError"></div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-medium mb-2">
+                            Password <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="password" 
+                            id="regPassword" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="Min 6 characters"
+                        >
+                        <div class="error-message" id="regPasswordError"></div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit" 
+                        class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 rounded-lg transition"
+                    >
+                        Register
+                    </button>
+                </form>
+            </div>
+
+            <!-- Admin Credentials Notice -->
+            <div class="mt-8 bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-500 p-4 rounded-lg">
+                <p class="text-red-900 font-bold mb-2">🔐 Admin Login Credentials:</p>
+                <div class="bg-white p-3 rounded border border-red-200 space-y-1 text-sm font-mono">
+                    <p><strong>Email:</strong> admin@moneytransfer.com</p>
+                    <p><strong>Password:</strong> admin123</p>
+                </div>
+                <p class="text-red-800 text-xs mt-2 italic">⚠️ For testing purposes only - Change in production!</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+</body>
+</html>
